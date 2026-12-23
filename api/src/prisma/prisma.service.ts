@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client/extension';
+import { PrismaClient } from '../generated/prisma/client';
 
 @Injectable()
 export class PrismaService
@@ -31,16 +31,19 @@ export class PrismaService
     if (process.env.NODE_ENV === 'production') {
       throw new Error('Cannot clean database in production');
     }
-    const models = Reflect.ownKeys(this).filter(
-      (key) => typeof key === 'string' && !key.startsWith('_'),
-    );
+    return this.$transaction([
+      this.orderItem.deleteMany(),
+      this.cartItem.deleteMany(),
+      this.payment.deleteMany(),
 
-    return Promise.all(
-      models.map((modelKey) => {
-        if (typeof modelKey === 'string') {
-          return this[modelKey].deleteMany();
-        }
-      }),
-    );
+      // 2. Delete mid-level records
+      this.order.deleteMany(),
+      this.cart.deleteMany(),
+      this.product.deleteMany(),
+
+      // 3. Delete top-level parent records last
+      this.category.deleteMany(),
+      this.user.deleteMany(),
+    ]);
   }
 }
