@@ -36,12 +36,12 @@ export class PrismaService
       this.cartItem.deleteMany(),
       this.payment.deleteMany(),
 
-      // 2. Delete mid-level records
+      //  Delete mid-level records
       this.order.deleteMany(),
       this.cart.deleteMany(),
       this.product.deleteMany(),
 
-      // 3. Delete top-level parent records last
+      //  Delete top-level parent records last
       this.category.deleteMany(),
       this.user.deleteMany(),
     ]);
