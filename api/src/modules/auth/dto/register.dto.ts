@@ -27,5 +27,5 @@ export class RegisterDto {
   firstName?:string
   @IsOptional()
   @IsString()
-  lastname?:string
+  lastName?:string
 }
