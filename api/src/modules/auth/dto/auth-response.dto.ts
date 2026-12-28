@@ -1,7 +1,7 @@
 import { Role } from '../../../generated/prisma/client';
 
 export class AuthResponseDto {
-  accesToken: string;
+  accessToken: string;
 
   refreshToken: string;
 
@@ -9,7 +9,7 @@ export class AuthResponseDto {
     id: string;
     email: string;
     firstName: string;
-    lastname: string;
+    lastName: string;
     role: Role;
   };
 }
