@@ -1,22 +1,40 @@
-import { Body, Controller, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { AuthResponseDto } from './dto/auth-response.dto';
 import { RefreshTokenGuard } from './guards/refresh-token.guard';
-import { GetUser } from '../../decorators/get-user.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { GetUser } from '../../common/decorators/get-user.decorator';
+import { LoginDto } from './dto/login.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   // Register api
-  async register(@Body() registerDto:RegisterDto) : Promise<AuthResponseDto>{
-    return this.authService.register(registerDto)
+  @Post('register')
+  async register(@Body() registerDto: RegisterDto): Promise<AuthResponseDto> {
+    return this.authService.register(registerDto);
   }
 
   // refresh access Token
+  @Post('refresh')
   @UseGuards(RefreshTokenGuard)
-  async refreshToken(@GetUser('id') userId:string) : Promise<AuthResponseDto>{
-         return await this.authService.refreshTokens(userId)
+  async refreshToken(@GetUser('id') userId: string): Promise<AuthResponseDto> {
+    return await this.authService.refreshTokens(userId);
+  }
+  @Post("logout")
+  @UseGuards(JwtAuthGuard)
+  async logout(@GetUser('id') userId: string): Promise<{ message: string }> {
+    await this.authService.logout(userId);
+    return {
+      message: 'Successfully Logged out',
+    };
+  }
+
+  @Post('login')
+  async login(@Body() loginDto:LoginDto) :Promise<AuthResponseDto>{
+    return await this.authService.login(loginDto)
+
   }
 }
