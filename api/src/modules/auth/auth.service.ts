@@ -1,11 +1,16 @@
-import { ConflictException, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { AuthResponseDto } from './dto/auth-response.dto';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
-
+import { LoginDto } from './dto/login.dto';
 
 @Injectable()
 export class AuthService {
@@ -37,14 +42,14 @@ export class AuthService {
         select: {
           id: true,
           email: true,
-          firstName:true,
+          firstName: true,
           lastName: true,
           role: true,
           password: false,
         },
       });
       const tokens = await this.generateTokens(user.id, user.email);
-      await this.updateRefreshToken(user.id,tokens.refreshToken);
+      await this.updateRefreshToken(user.id, tokens.refreshToken);
       return {
         ...tokens,
         user: {
@@ -52,10 +57,12 @@ export class AuthService {
           firstName: user.firstName ?? '',
           lastName: user.lastName ?? '',
         },
-      }
+      };
     } catch (error) {
-      console.error("Error while creating user",error)
-      throw new InternalServerErrorException("An error occured during registration")
+      console.error('Error while creating user', error);
+      throw new InternalServerErrorException(
+        'An error occured during registration',
+      );
     }
   }
   private async generateTokens(
@@ -73,47 +80,75 @@ export class AuthService {
         },
       ),
     ]);
-    return {accessToken,refreshToken}
+    return { accessToken, refreshToken };
   }
-  async updateRefreshToken(userId:string,refreshToken:string):Promise<void>{
+  async updateRefreshToken(
+    userId: string,
+    refreshToken: string,
+  ): Promise<void> {
     await this.prisma.user.update({
-      where:{id:userId},
-      data:{refreshToken}
-    })
+      where: { id: userId },
+      data: { refreshToken },
+    });
   }
 
   // Refresh access token
-  async refreshTokens(userId:string):Promise<AuthResponseDto>{
-    const user=await this.prisma.user.findUnique({
-      where:{id:userId},
-      select:{
-        id:true,
-        firstName:true,
-        lastName:true,
-        email:true,
-        role:true
-      }
-    })
-    if(!user){
-      throw new UnauthorizedException("User not Found")
+  async refreshTokens(userId: string): Promise<AuthResponseDto> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        role: true,
+      },
+    });
+    if (!user) {
+      throw new UnauthorizedException('User not Found');
     }
-    const tokens= await this.generateTokens(user.id,user.email)
-    await this.updateRefreshToken(user.id,tokens.refreshToken)
+    const tokens = await this.generateTokens(user.id, user.email);
+    await this.updateRefreshToken(user.id, tokens.refreshToken);
     return {
       ...tokens,
       user: {
-          ...user,
-          firstName: user.firstName ?? '',
-          lastName: user.lastName ?? '',
-        },
-    }
+        ...user,
+        firstName: user.firstName ?? '',
+        lastName: user.lastName ?? '',
+      },
+    };
   }
-  async logout(userId:string):Promise<void>{
+  async logout(userId: string): Promise<void> {
     await this.prisma.user.update({
-      where:{id:userId},
-      data:{
-        refreshToken:null
-      }
-    })
+      where: { id: userId },
+      data: {
+        refreshToken: null,
+      },
+    });
+  }
+  async login(loginDto: LoginDto): Promise<AuthResponseDto> {
+    const { email, password } = loginDto;
+
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      throw new UnauthorizedException('Invalid Email or password');
+    }
+    const tokens = await this.generateTokens(user.id, user.email);
+
+    await this.updateRefreshToken(user.id, tokens.refreshToken);
+
+    return {
+      ...tokens,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        role: user.role,
+      },
+    };
   }
 }
